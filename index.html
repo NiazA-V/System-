@@ -1,0 +1,1424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>SYSTEM // PLAYER: NIAZ — SHADOW PROTOCOL</title>
+<style>
+  :root {
+    --bg-black: #000000;
+    --bg-panel: rgba(0,0,0,0.9);
+    --bg-card: rgba(0,0,0,0.86);
+    --white-core: #ffffff;
+    --silver-bright: rgba(255,255,255,0.898);
+    --silver-mid: rgba(255,255,255,0.62);
+    --silver-dim: rgba(255,255,255,0.29);
+    --border-line: rgba(255,255,255,0.25);
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    background-color: var(--bg-black);
+    color: var(--white-core);
+    font-family: "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    min-height: 100vh;
+    padding: 24px 14px 64px;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  /* Full-Screen Canvas for Floating Shadow Embers & Geometric Nodes */
+  #shadowCanvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Animated Monochrome Grid & Radar Sweep Background */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.045) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.045) 1px, transparent 1px);
+    background-size: 34px 34px;
+    animation: gridDrift 20s linear infinite;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* CRT Scanlines Overlay */
+  body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background: linear-gradient(
+      to bottom,
+      transparent 0%,
+      rgba(255,255,255,0.035) 50%,
+      transparent 100%
+    );
+    background-size: 100% 5px;
+    pointer-events: none;
+    z-index: 98;
+    opacity: 0.4;
+  }
+
+  /* Rotating HUD Magic/System Rings Behind Main Window */
+  .bg-hud-ring {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 0;
+    transform: translate(-50%, -50%);
+  }
+
+  .bg-hud-ring.outer {
+    width: 820px;
+    height: 820px;
+    border: 1px dashed rgba(255,255,255,0.1);
+    animation: spinCW 55s linear infinite;
+  }
+
+  .bg-hud-ring.mid {
+    width: 620px;
+    height: 620px;
+    border: 1px solid rgba(255,255,255,0.06);
+    border-top-color: rgba(255,255,255,0.25);
+    border-bottom-color: rgba(255,255,255,0.25);
+    animation: spinCCW 36s linear infinite;
+  }
+
+  .bg-hud-ring.inner {
+    width: 420px;
+    height: 420px;
+    border: 1px dotted rgba(255,255,255,0.12);
+    animation: spinCW 24s linear infinite;
+  }
+
+  /* Ambient Edge Radar Beams */
+  .side-rail {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    width: 24px;
+    pointer-events: none;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 20px 6px;
+    opacity: 0.35;
+    font-family: "Consolas", monospace;
+    font-size: 9px;
+    color: var(--silver-mid);
+    writing-mode: vertical-rl;
+    letter-spacing: 3px;
+  }
+  .side-rail.left { left: 4px; border-left: 1px solid rgba(255,255,255,0.15); }
+  .side-rail.right { right: 4px; border-right: 1px solid rgba(255,255,255,0.15); transform: rotate(180deg); }
+
+  @keyframes gridDrift {
+    0% { background-position: 0 0, 0 0; }
+    100% { background-position: 34px 34px, 34px 34px; }
+  }
+
+  @keyframes spinCW {
+    from { transform: translate(-50%, -50%) rotate(0deg); }
+    to { transform: translate(-50%, -50%) rotate(360deg); }
+  }
+
+  @keyframes spinCCW {
+    from { transform: translate(-50%, -50%) rotate(360deg); }
+    to { transform: translate(-50%, -50%) rotate(0deg); }
+  }
+
+  @keyframes windowBoot {
+    0% {
+      opacity: 0;
+      transform: scaleY(0.01) scaleX(0.8);
+      filter: brightness(4);
+    }
+    40% {
+      opacity: 1;
+      transform: scaleY(1.015) scaleX(1.01);
+      filter: brightness(1.5);
+    }
+    100% {
+      opacity: 1;
+      transform: scaleY(1) scaleX(1);
+      filter: brightness(1);
+    }
+  }
+
+  @keyframes borderPulse {
+    0%, 100% {
+      box-shadow:
+        0 0 20px rgba(255,255,255,0.16),
+        inset 0 0 24px rgba(255,255,255,0.05);
+    }
+    50% {
+      box-shadow:
+        0 0 36px rgba(255,255,255,0.34),
+        inset 0 0 36px rgba(255,255,255,0.1);
+    }
+  }
+
+  @keyframes cornerBreath {
+    0%, 100% { width: 16px; height: 16px; opacity: 0.85; }
+    50% { width: 24px; height: 24px; opacity: 1; }
+  }
+
+  @keyframes scanSweep {
+    0% { top: -15%; opacity: 0; }
+    15% { opacity: 0.4; }
+    85% { opacity: 0.4; }
+    100% { top: 115%; opacity: 0; }
+  }
+
+  @keyframes cardSlideIn {
+    0% {
+      opacity: 0;
+      transform: translateX(-22px) scale(0.98);
+    }
+    100% {
+      opacity: 1;
+      transform: translateX(0) scale(1);
+    }
+  }
+
+  @keyframes checkPop {
+    0% { transform: scale(0.4) rotate(-25deg); }
+    65% { transform: scale(1.28) rotate(5deg); }
+    100% { transform: scale(1) rotate(0deg); }
+  }
+
+  @keyframes glitchText {
+    0%, 94%, 100% { transform: translate(0, 0); text-shadow: 0 0 14px rgba(255,255,255,0.45); }
+    95% { transform: translate(-3px, 1px); text-shadow: 3px 0 #ffffff, -3px 0 rgba(255,255,255,0.4); }
+    96% { transform: translate(3px, -1px); text-shadow: -3px 0 #ffffff, 3px 0 rgba(255,255,255,0.4); }
+    97% { transform: translate(-2px, -1px); }
+    98% { transform: translate(2px, 1px); }
+  }
+
+  @keyframes shimmerBar {
+    0% { background-position: -200% 0; }
+    100% { background-position: 200% 0; }
+  }
+
+  @keyframes radarBlink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.25; }
+  }
+
+  @keyframes shockwaveRing {
+    0% {
+      width: 0px;
+      height: 0px;
+      opacity: 0.85;
+      border-width: 2px;
+    }
+    100% {
+      width: 140px;
+      height: 140px;
+      opacity: 0;
+      border-width: 0.5px;
+    }
+  }
+
+  @keyframes screenFlash {
+    0% { opacity: 0.28; }
+    100% { opacity: 0; }
+  }
+
+  @keyframes toastPop {
+    0% { opacity: 0; transform: translate(-50%, 18px) scale(0.92); }
+    15% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+    85% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+    100% { opacity: 0; transform: translate(-50%, -14px) scale(0.95); }
+  }
+
+  /* Full-Screen Flash Overlay on Quest Clear */
+  .flash-overlay {
+    position: fixed;
+    inset: 0;
+    background: #ffffff;
+    pointer-events: none;
+    opacity: 0;
+    z-index: 95;
+  }
+  .flash-overlay.trigger {
+    animation: screenFlash 0.55s ease-out forwards;
+  }
+
+  /* Click Shockwave Element */
+  .shockwave {
+    position: fixed;
+    border-radius: 50%;
+    border: 2px solid #ffffff;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    z-index: 90;
+    animation: shockwaveRing 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+
+  .system-window {
+    width: 100%;
+    max-width: 810px;
+    background: var(--bg-panel);
+    border: 1.5px solid var(--white-core);
+    border-radius: 2px;
+    padding: 24px 22px;
+    position: relative;
+    z-index: 3;
+    overflow: hidden;
+    backdrop-filter: blur(4px);
+    animation:
+      windowBoot 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards,
+      borderPulse 4s ease-in-out infinite 0.75s;
+  }
+
+  /* Moving holographic scan beam inside the window */
+  .scan-beam {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 55px;
+    background: linear-gradient(
+      to bottom,
+      transparent,
+      rgba(255,255,255,0.08),
+      transparent
+    );
+    pointer-events: none;
+    animation: scanSweep 5.5s linear infinite;
+    z-index: 2;
+  }
+
+  /* Animated white corner brackets */
+  .corner {
+    position: absolute;
+    width: 16px;
+    height: 16px;
+    border-color: var(--white-core);
+    border-style: solid;
+    pointer-events: none;
+    z-index: 4;
+    animation: cornerBreath 3s ease-in-out infinite;
+  }
+  .corner.tl { top: 4px; left: 4px; border-width: 2.5px 0 0 2.5px; }
+  .corner.tr { top: 4px; right: 4px; border-width: 2.5px 2.5px 0 0; }
+  .corner.bl { bottom: 4px; left: 4px; border-width: 0 0 2.5px 2.5px; }
+  .corner.br { bottom: 4px; right: 4px; border-width: 0 2.5px 2.5px 0; }
+
+  .sys-header {
+    text-align: center;
+    border-bottom: 1px solid var(--border-line);
+    padding-bottom: 18px;
+    margin-bottom: 18px;
+    position: relative;
+    z-index: 3;
+  }
+
+  .alert-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    border: 1px solid var(--white-core);
+    background: rgba(255,255,255,0.08);
+    padding: 4px 16px;
+    font-size: 0.76rem;
+    font-weight: 800;
+    letter-spacing: 3px;
+    color: var(--white-core);
+    margin-bottom: 10px;
+    text-transform: uppercase;
+  }
+
+  .alert-icon {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    line-height: 14px;
+    text-align: center;
+    border: 1px solid var(--white-core);
+    border-radius: 50%;
+    font-size: 0.72rem;
+    animation: radarBlink 1.4s infinite;
+  }
+
+  .sys-title {
+    font-size: 1.7rem;
+    font-weight: 900;
+    letter-spacing: 2.2px;
+    color: var(--white-core);
+    text-transform: uppercase;
+    animation: glitchText 6.5s infinite;
+  }
+
+  .sys-subtitle {
+    margin-top: 6px;
+    font-family: "Consolas", "Courier New", monospace;
+    font-size: 0.82rem;
+    color: var(--silver-mid);
+    letter-spacing: 1px;
+  }
+
+  .player-bar {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    background: rgba(255,255,255,0.035);
+    border: 1px solid var(--border-line);
+    padding: 12px 14px;
+    margin-bottom: 18px;
+    position: relative;
+    z-index: 3;
+  }
+
+  .stat-box {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    transition: transform 0.2s ease;
+  }
+  .stat-box:hover {
+    transform: translateY(-2px);
+  }
+
+  .stat-label {
+    color: var(--silver-mid);
+    font-size: 0.68rem;
+    letter-spacing: 1.4px;
+    text-transform: uppercase;
+  }
+
+  .stat-val {
+    color: var(--white-core);
+    font-weight: 800;
+    font-size: 0.93rem;
+    letter-spacing: 0.5px;
+    text-shadow: 0 0 8px rgba(255,255,255,0.35);
+  }
+
+  .day-tabs {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 6px;
+    margin-bottom: 18px;
+    position: relative;
+    z-index: 3;
+  }
+
+  .day-tab {
+    background: #000000;
+    border: 1px solid var(--silver-dim);
+    color: var(--silver-mid);
+    padding: 9px 4px;
+    text-align: center;
+    cursor: pointer;
+    font-weight: 800;
+    font-size: 0.78rem;
+    letter-spacing: 1px;
+    transition: all 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* Sweep highlight across tab on hover */
+  .day-tab::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.25), transparent);
+    transition: left 0.35s ease;
+  }
+
+  .day-tab:hover::before {
+    left: 100%;
+  }
+
+  .day-tab:hover {
+    border-color: var(--white-core);
+    color: var(--white-core);
+    transform: translateY(-2px);
+  }
+
+  .day-tab.active {
+    background: var(--white-core);
+    border-color: var(--white-core);
+    color: var(--bg-black);
+    box-shadow: 0 0 18px rgba(255,255,255,0.5);
+    transform: translateY(-2px);
+  }
+
+  .day-tab.completed-day::after {
+    content: "CLEARED";
+    display: block;
+    font-size: 0.58rem;
+    letter-spacing: 0.8px;
+    margin-top: 2px;
+    opacity: 0.85;
+  }
+
+  .quest-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 10px;
+    padding-bottom: 8px;
+    border-bottom: 1px dashed var(--silver-dim);
+    position: relative;
+    z-index: 3;
+  }
+
+  .quest-name {
+    font-size: 1.02rem;
+    font-weight: 800;
+    color: var(--white-core);
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+  }
+
+  .quest-progress-text {
+    font-family: "Consolas", "Courier New", monospace;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--silver-bright);
+  }
+
+  .progress-track {
+    width: 100%;
+    height: 9px;
+    background: #000000;
+    border: 1px solid var(--silver-dim);
+    margin-bottom: 18px;
+    overflow: hidden;
+    position: relative;
+    z-index: 3;
+  }
+
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(
+      90deg,
+      rgba(255,255,255,0.451) 0%,
+      #ffffff 50%,
+      rgba(255,255,255,0.451) 100%
+    );
+    background-size: 200% 100%;
+    box-shadow: 0 0 14px rgba(255,255,255,0.8);
+    transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    animation: shimmerBar 2.2s linear infinite;
+  }
+
+  .quest-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    position: relative;
+    z-index: 3;
+  }
+
+  .quest-item {
+    background: var(--bg-card);
+    border: 1px solid rgba(255,255,255,0.18);
+    padding: 13px 15px;
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    cursor: pointer;
+    user-select: none;
+    position: relative;
+    overflow: hidden;
+    opacity: 0;
+    animation: cardSlideIn 0.38s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+    transition:
+      border-color 0.2s ease,
+      background-color 0.2s ease,
+      transform 0.2s ease,
+      box-shadow 0.2s ease;
+  }
+
+  /* Light sweep across exercise cards on hover */
+  .quest-item::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: -120%;
+    width: 60%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.08), transparent);
+    transform: skewX(-20deg);
+    transition: left 0.45s ease;
+    pointer-events: none;
+  }
+
+  .quest-item:hover::after {
+    left: 140%;
+  }
+
+  .quest-item:hover {
+    border-color: var(--white-core);
+    background: rgba(0,0,0,0.95);
+    transform: translateX(5px);
+    box-shadow: -3px 0 0 var(--white-core), 0 4px 16px rgba(0,0,0,0.6);
+  }
+
+  .quest-item:active {
+    transform: scale(0.985);
+  }
+
+  .quest-item.done {
+    border-color: rgba(255,255,255,0.45);
+    background: rgba(255,255,255,0.06);
+  }
+
+  .checkbox-box {
+    width: 22px;
+    height: 22px;
+    min-width: 22px;
+    border: 1.5px solid var(--white-core);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 2px;
+    font-size: 0.9rem;
+    font-weight: 900;
+    color: transparent;
+    background: #000000;
+    transition: all 0.2s ease;
+  }
+
+  .quest-item.done .checkbox-box {
+    background: var(--white-core);
+    color: var(--bg-black);
+    box-shadow: 0 0 14px rgba(255,255,255,0.8);
+    animation: checkPop 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  }
+
+  .quest-info {
+    flex: 1;
+  }
+
+  .quest-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .exercise-title {
+    font-weight: 700;
+    font-size: 0.97rem;
+    color: var(--white-core);
+    transition: color 0.2s ease;
+  }
+
+  .quest-item.done .exercise-title {
+    text-decoration: line-through;
+    color: var(--silver-mid);
+  }
+
+  .exercise-target {
+    font-family: "Consolas", "Courier New", monospace;
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: var(--silver-bright);
+    background: rgba(255,255,255,0.08);
+    padding: 2px 7px;
+    border: 1px solid rgba(255,255,255,0.22);
+    transition: all 0.2s ease;
+  }
+
+  .quest-item.done .exercise-target {
+    background: var(--white-core);
+    color: var(--bg-black);
+    border-color: var(--white-core);
+  }
+
+  .exercise-meta {
+    margin-top: 5px;
+    font-size: 0.79rem;
+    color: var(--silver-mid);
+  }
+
+  .status-banner {
+    margin-top: 18px;
+    padding: 13px 15px;
+    border: 1px solid var(--silver-dim);
+    background: rgba(255,255,255,0.03);
+    font-size: 0.82rem;
+    color: var(--silver-bright);
+    line-height: 1.5;
+    position: relative;
+    z-index: 3;
+    transition: all 0.35s ease;
+  }
+
+  .status-banner.cleared {
+    border: 1.5px solid var(--white-core);
+    background: rgba(255,255,255,0.14);
+    color: var(--white-core);
+    box-shadow: 0 0 24px rgba(255,255,255,0.25);
+  }
+
+  .controls {
+    margin-top: 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    position: relative;
+    z-index: 3;
+  }
+
+  .btn {
+    background: #000000;
+    border: 1px solid var(--white-core);
+    color: var(--white-core);
+    padding: 8px 16px;
+    font-size: 0.76rem;
+    font-weight: 800;
+    letter-spacing: 1.3px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .btn:hover {
+    background: var(--white-core);
+    color: #000000;
+    box-shadow: 0 0 16px rgba(255,255,255,0.55);
+    transform: translateY(-1px);
+  }
+
+  .btn-dim {
+    border-color: var(--silver-dim);
+    color: var(--silver-mid);
+  }
+
+  .btn-dim:hover {
+    border-color: var(--white-core);
+    background: var(--white-core);
+    color: #000000;
+  }
+
+  /* Floating Level-Up / Stat Notification Toast */
+  .sys-toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #000000;
+    border: 1.5px solid var(--white-core);
+    color: var(--white-core);
+    padding: 10px 22px;
+    font-family: "Consolas", "Courier New", monospace;
+    font-size: 0.85rem;
+    font-weight: 700;
+    letter-spacing: 1px;
+    box-shadow: 0 0 24px rgba(255,255,255,0.5);
+    z-index: 100;
+    pointer-events: none;
+    display: none;
+  }
+
+  .sys-toast.show {
+    display: block;
+    animation: toastPop 2.2s ease forwards;
+  }
+
+  @media (max-width: 680px) {
+    .side-rail { display: none; }
+    .bg-hud-ring.outer { width: 520px; height: 520px; }
+    .bg-hud-ring.mid { width: 380px; height: 380px; }
+    .bg-hud-ring.inner { width: 250px; height: 250px; }
+  }
+
+  @media (max-width: 620px) {
+    .player-bar {
+      grid-template-columns: repeat(2, 1fr);
+    }
+    .day-tabs {
+      grid-template-columns: repeat(4, 1fr);
+    }
+    .sys-title {
+      font-size: 1.3rem;
+    }
+  }
+
+  /* ===== Realism + smoothness layer ===== */
+  :root{--ease:cubic-bezier(.22,1,.36,1)}
+  body{background:radial-gradient(120% 80% at 50% 0%,#000000 0%,#000000 55%,#000000 100%) fixed}
+  body::before{animation:none;-webkit-mask-image:radial-gradient(70% 70% at 50% 40%,#000000,transparent);mask-image:radial-gradient(70% 70% at 50% 40%,#000000,transparent)}
+  body::after{background:radial-gradient(100% 100% at 50% 45%,transparent 55%,rgba(0,0,0,0.65));opacity:1}
+  .system-window{background:linear-gradient(165deg,rgba(0,0,0,0.82),rgba(0,0,0,0.9) 40%,rgba(0,0,0,0.94));
+    border:1px solid rgba(255,255,255,0.34);border-radius:14px;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,0.28),0 30px 80px rgba(0,0,0,0.8),0 0 50px rgba(255,255,255,0.1);
+    animation:boot .8s var(--ease) backwards}
+  @keyframes boot{from{opacity:0;transform:translateY(18px) scale(.97);filter:blur(10px)}}
+  .system-window::before,.quest-item::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .4s;
+    background:radial-gradient(260px circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,0.085),transparent 70%)}
+  .system-window:hover::before,.quest-item:hover::before{opacity:1}
+  .corner{animation:none;opacity:.7;margin:5px}
+  .scan-beam{animation-duration:9s}
+  .sys-title{animation:none;text-shadow:0 1px 0 rgba(255,255,255,0.467),0 0 22px rgba(255,255,255,0.35)}
+  .player-bar,.status-banner{border-radius:10px;border-color:rgba(255,255,255,0.12)}
+  .stat-val,#dayProgressText{font-variant-numeric:tabular-nums}
+  .day-tab,.btn,.quest-item{font-family:inherit;border-radius:9px;transition:transform .35s var(--ease),background-color .35s,border-color .35s,box-shadow .35s,color .35s}
+  .day-tab,.btn{box-shadow:inset 0 1px 0 rgba(255,255,255,0.12),0 3px 8px rgba(0,0,0,0.5)}
+  .day-tab{min-height:44px}
+  .day-tab.active{background:linear-gradient(#ffffff,rgba(255,255,255,0.82));box-shadow:0 6px 20px rgba(255,255,255,0.22)}
+  .progress-track{height:8px;border:0;border-radius:9px;background:#000000;box-shadow:inset 0 1px 3px #000000}
+  .progress-fill{border-radius:9px;transition:width .8s var(--ease);animation-duration:4s}
+  .quest-item{background:linear-gradient(180deg,rgba(0,0,0,0.9),rgba(0,0,0,0.92));border-color:rgba(255,255,255,0.12);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,0.07),0 6px 14px rgba(0,0,0,0.45);opacity:1;animation:rise .55s var(--ease) backwards}
+  @keyframes rise{from{opacity:0;transform:translateY(14px)}}
+  .quest-item::after{display:none}
+  .quest-item:hover{transform:translateY(-2px);background:linear-gradient(180deg,#000000,#000000);border-color:rgba(255,255,255,0.5);box-shadow:0 12px 26px rgba(0,0,0,0.6)}
+  .quest-item:active,.btn:active,.day-tab:active{transform:scale(.98);transition-duration:.08s}
+  .quest-item.done{background:rgba(255,255,255,0.035);border-color:rgba(255,255,255,0.3)}
+  .checkbox-box{border-radius:6px;transition:background-color .3s,box-shadow .3s}
+  .checkbox-box svg{width:16px;height:16px;fill:none;stroke:#000000;stroke-width:3.5;stroke-dasharray:24;stroke-dashoffset:24;transition:stroke-dashoffset .45s var(--ease)}
+  .done .checkbox-box svg{stroke-dashoffset:0}
+  .quest-item.done .exercise-title{text-decoration-color:rgba(255,255,255,0.5)}
+  .flash-overlay{background:radial-gradient(circle,#ffffff,transparent 70%)}
+  .flash-overlay.trigger{animation-duration:.9s}
+  .sys-toast{border-radius:10px;bottom:calc(24px + env(safe-area-inset-bottom));width:max-content;max-width:92vw;text-align:center}
+  :focus-visible{outline:2px solid #ffffff;outline-offset:3px}
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}.scan-beam,.flash-overlay{display:none}.sys-toast.show{animation-duration:2.2s!important}}
+
+  /* ===== v3: Shadow System ===== */
+  :root{--v:#8b3dff;--v2:#ffffff;--r:#8b3dff;--silver-mid:rgba(255,255,255,0.722);--border-line:rgba(139,61,255,0.35);
+    --cut:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px)}
+  body{background:radial-gradient(90% 55% at 50% 0%,#8b3dff,transparent 70%) fixed,radial-gradient(80% 40% at 50% 100%,#000000,transparent 70%) fixed,#000000;
+    font-family:"Rajdhani","Segoe UI",Roboto,sans-serif}
+  body::before{background-image:linear-gradient(rgba(139,61,255,0.14) 1px,transparent 1px),linear-gradient(90deg,rgba(139,61,255,0.14) 1px,transparent 1px)}
+  body::after{background:repeating-linear-gradient(transparent 0 3px,rgba(0,0,0,0.22) 3px 4px),radial-gradient(transparent 50%,rgba(0,0,0,0.8))}
+  #shadowCanvas{filter:drop-shadow(0 0 5px var(--v)) sepia(1) hue-rotate(220deg) saturate(5)}
+  .bg-hud-ring{border-color:rgba(139,61,255,0.25)!important}
+  .system-window{background:linear-gradient(170deg,rgba(0,0,0,0.949),rgba(0,0,0,0.969) 45%,rgba(0,0,0,0.969));border:1px solid var(--v);border-radius:0;
+    box-shadow:0 0 0 4px #000000,0 0 0 5px rgba(139,61,255,0.4),0 0 70px rgba(139,61,255,0.4),inset 0 0 60px rgba(139,61,255,0.122)}
+  .corner{width:30px;height:30px;border-color:var(--v2);margin:0;filter:drop-shadow(0 0 6px var(--v))}
+  .scan-beam{background:linear-gradient(transparent,rgba(139,61,255,0.188),transparent)}
+  .alert-badge{border-color:var(--r);color:#ffffff;background:rgba(139,61,255,0.133);box-shadow:0 0 18px rgba(139,61,255,0.4);clip-path:var(--cut);padding:6px 22px}
+  .alert-icon{border-color:var(--r);color:var(--r)}
+  .sys-title{position:relative;display:block;font-size:clamp(1.6rem,7vw,2.7rem);font-style:italic;line-height:1.05;text-shadow:0 0 24px var(--v)}
+  .sys-title::before,.sys-title::after{content:attr(data-text);position:absolute;inset:0;opacity:0;pointer-events:none}
+  .sys-title::before{color:var(--r)} .sys-title::after{color:#8b3dff}
+  .glitching .sys-title::before{opacity:.85;animation:g1 .4s steps(2) both}
+  .glitching .sys-title::after{opacity:.85;animation:g2 .4s steps(2) both}
+  .glitching .sys-header,.glitching .quest-name{animation:jolt .4s steps(3)}
+  @keyframes g1{0%{clip-path:inset(0 0 70% 0);transform:translate(-7px,1px)}50%{clip-path:inset(55% 0 15% 0);transform:translate(6px)}100%{clip-path:inset(30% 0 45% 0);transform:translate(-3px)}}
+  @keyframes g2{0%{clip-path:inset(65% 0 5% 0);transform:translate(7px)}50%{clip-path:inset(10% 0 65% 0);transform:translate(-6px)}100%{clip-path:inset(80% 0 0 0);transform:translate(3px)}}
+  @keyframes jolt{33%{transform:translateX(-3px) skewX(3deg)}66%{transform:translateX(3px) skewX(-2deg)}}
+  .hero{display:flex;align-items:center;gap:16px;margin-bottom:14px;position:relative;z-index:3}
+  .emblem{width:84px;height:96px;flex:none;display:grid;place-items:center;font:italic 900 3.2rem/1 inherit;color:#ffffff;text-shadow:0 0 18px var(--v2);
+    background:linear-gradient(160deg,var(--v),#8b3dff 60%,#8b3dff);clip-path:polygon(50% 0,100% 22%,100% 78%,50% 100%,0 78%,0 22%)}
+  .hero b{display:block;font-size:1.5rem;letter-spacing:3px}
+  .hero small{color:var(--silver-mid);display:block;font-size:.85rem}
+  #clock{color:var(--r);font-weight:800;font-variant-numeric:tabular-nums;text-shadow:0 0 12px var(--r)}
+  .player-bar,.status-banner{border-radius:0;background:rgba(139,61,255,0.0706);clip-path:var(--cut)}
+  .day-tab,.btn,.quest-item{border-radius:0;clip-path:var(--cut)}
+  .day-tab{background:#000000;border-color:rgba(139,61,255,0.333)}
+  .day-tab.active{background:linear-gradient(160deg,#8b3dff,#8b3dff);border-color:var(--v2);color:#ffffff}
+  .quest-name{color:var(--v2);text-shadow:0 0 14px var(--v)}
+  .progress-track{height:12px;border-radius:0;background:#000000;transform:skewX(-20deg)}
+  .progress-fill{border-radius:0;background:linear-gradient(90deg,#8b3dff,#8b3dff,#8b3dff);box-shadow:0 0 18px var(--v)}
+  .quest-item{background:linear-gradient(100deg,#000000,#000000);border:1px solid rgba(139,61,255,0.267);border-left:4px solid var(--v)}
+  .quest-item:hover{background:linear-gradient(100deg,#8b3dff,#000000);border-color:var(--v2)}
+  .quest-item.done{background:#000000;border-color:rgba(139,61,255,0.267);border-left-color:var(--r)}
+  .checkbox-box{border-color:var(--v2);background:#000000}
+  .quest-item.done .checkbox-box,.quest-item.done .exercise-target{background:var(--r);border-color:var(--r);color:#ffffff;box-shadow:0 0 14px var(--r)}
+  .checkbox-box svg{stroke:#ffffff}
+  .exercise-title{font-size:1.05rem}
+  .status-banner{border-color:rgba(139,61,255,0.533);background:rgba(139,61,255,0.0784)}
+  .status-banner.cleared{border-color:var(--v2);background:rgba(139,61,255,0.2)}
+  .btn,.sys-toast{border-color:var(--v)} .sys-toast{box-shadow:0 0 30px var(--v);background:#000000}
+  .flash-overlay{background:radial-gradient(circle,#8b3dff,transparent 70%)}
+  .clear-banner{position:fixed;inset:40% 0 auto;text-align:center;padding:18px;font:italic 900 clamp(1.8rem,9vw,4rem)/1 "Rajdhani",sans-serif;
+    background:linear-gradient(90deg,transparent,rgba(0,0,0,0.949) 20% 80%,transparent);text-shadow:-3px 0 var(--r),3px 0 #8b3dff;z-index:97;pointer-events:none;animation:clr 2s both}
+  @keyframes clr{0%{opacity:0;transform:scaleY(.05)}12%{opacity:1;transform:scaleY(1.15) skewX(-12deg)}18%,80%{opacity:1;transform:none}100%{opacity:0;transform:scaleY(.05)}}
+  @media (prefers-reduced-motion:reduce){.glitching *,.glitching *::before,.glitching *::after{animation:none!important;opacity:1}.glitching .sys-title::before,.glitching .sys-title::after{display:none}}
+
+  /* ===== v4: performance ===== */
+  #shadowCanvas{filter:none}
+  .system-window{backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:0 0 0 4px #000000,0 0 0 5px rgba(139,61,255,0.4),0 0 30px rgba(139,61,255,0.333);animation-name:bootLite}
+  @keyframes bootLite{from{opacity:0;transform:translateY(14px)}}
+  body,body::before{background-attachment:scroll}
+  .scan-beam,.bg-hud-ring.inner,.bg-hud-ring.mid,.system-window::before,.quest-item::before{display:none}
+  .bg-hud-ring.outer,.progress-fill,.alert-icon{animation:none}
+  .corner{filter:none}
+  .quest-item{box-shadow:none;transition:transform .15s ease-out,opacity .15s}
+  .quest-item:hover{box-shadow:none;transform:none}
+  .quest-item:active{transform:scale(.98)}
+  .quest-item,.day-tab,.btn{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  @media (hover:none){.day-tab:hover{transform:none}}
+
+  /* ===== v5: two pages ===== */
+  .book{display:grid;perspective:1800px;position:relative;z-index:3}
+  .page{grid-area:1/1;min-width:0;background:#000000;transform-origin:left center;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+  .page[hidden]{display:none}
+  .details{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:18px}
+  .details div{border-left:3px solid var(--v);background:rgba(139,61,255,0.0784);padding:10px 12px}
+  .details small{display:block;color:var(--silver-mid)} .details b{font-size:1.25rem}
+  .turn{display:block;width:100%;min-height:48px;margin-top:16px}
+
+  /* ===== v6: fold page turn ===== */
+  .book{overflow:hidden;perspective:none;touch-action:pan-y}
+  .sheet{grid-area:1/1;min-width:0;display:grid;overflow:hidden;z-index:2}
+  .sheet[hidden],.flap[hidden],.shade[hidden]{display:none}
+  .book .quest-item{animation:none}
+  .flap,.shade{position:absolute;top:0;bottom:0;left:0;pointer-events:none}
+  .flap{width:110px;z-index:4;transform-origin:left;background:linear-gradient(90deg,#000000,#8b3dff 55%,#ffffff 92%,#8b3dff);box-shadow:-18px 0 30px rgba(0,0,0,0.733)}
+  .shade{width:70px;z-index:1;transform-origin:left;background:linear-gradient(90deg,rgba(0,0,0,0.867),transparent)}
+  .turning .sheet,.turning .page,.turning .flap,.turning .shade{will-change:transform}
+
+  /* ===== v7 ===== */
+  .flap{border-radius:0 40% 40% 0 / 0 6% 6% 0}
+  .page{box-shadow:inset 0 0 0 1px rgba(139,61,255,.25);padding:6px}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;700&display=swap">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="System">
+<style>body{padding-top:calc(24px + env(safe-area-inset-top));padding-bottom:calc(64px + env(safe-area-inset-bottom))}</style>
+</head>
+<body>
+
+<!-- Full-Page Animated Particle & Constellation Canvas -->
+<canvas id="shadowCanvas"></canvas>
+
+<!-- Rotating Background System Rings -->
+<div class="bg-hud-ring outer"></div>
+<div class="bg-hud-ring mid"></div>
+<div class="bg-hud-ring inner"></div>
+
+<!-- Side Telemetry Rails -->
+<div class="side-rail left">
+  <span>SYS.PROTOCOL // 09-07-05</span>
+  <span>MONARCH.INTERFACE // ACTIVE</span>
+</div>
+<div class="side-rail right">
+  <span>PLAYER: NIAZ // 176CM-86KG</span>
+  <span>SHADOW.SYNC // ONLINE</span>
+</div>
+
+<!-- Screen Flash on Quest Clear -->
+<div class="flash-overlay" id="flashOverlay"></div>
+
+<div class="system-window">
+  <div class="scan-beam"></div>
+  <div class="corner tl"></div>
+  <div class="corner tr"></div>
+  <div class="corner bl"></div>
+  <div class="corner br"></div>
+
+  <div class="sys-header">
+    <div class="alert-badge"><span class="alert-icon">!</span> SYSTEM NOTIFICATION</div>
+    <div class="sys-title" data-text="DAILY QUEST">DAILY QUEST</div>
+    <div class="sys-subtitle">[PLAYER: NIAZ // 176 CM // 86 KG &rarr; 74 KG PROTOCOL]</div>
+  </div>
+
+  <div class="hero"><div class="emblem" id="emblem">E</div>
+    <div><b>NIAZ</b><small>Shadow Training</small><small>Time left today <span id="clock"></span></small></div></div>
+  <div class="player-bar">
+    <div class="stat-box">
+      <span class="stat-label">PLAYER NAME</span>
+      <span class="stat-val">NIAZ</span>
+    </div>
+    <div class="stat-box">
+      <span class="stat-label">HUNTER RANK</span>
+      <span class="stat-val" id="playerRank">E-RANK</span>
+    </div>
+    <div class="stat-box">
+      <span class="stat-label">QUESTS CLEARED</span>
+      <span class="stat-val" id="weeklyScore">0 / 37</span>
+    </div>
+    <div class="stat-box">
+      <span class="stat-label">DAYS COMPLETED</span>
+      <span class="stat-val" id="daysCleared">0 / 7</span>
+    </div>
+  </div>
+
+  <div class="day-tabs" id="dayTabs"></div>
+
+  <div class="quest-header">
+    <div class="quest-name" id="questTitle">MONDAY // UPPER BODY A</div>
+    <div class="quest-progress-text" id="dayProgressText">0 / 6 [0%]</div>
+  </div>
+
+  <div class="progress-track">
+    <div class="progress-fill" id="progressFill"></div>
+  </div>
+
+  <ul class="quest-list" id="questList"></ul>
+
+  <div class="status-banner" id="statusBanner">
+    <strong>[SYSTEM WARNING]:</strong> Incomplete Daily Quest detected, Player Niaz. Finish all sets to earn stat points.
+  </div>
+
+  <div class="controls">
+    <button class="btn" id="resetDayBtn">Reset Current Day</button>
+    <button class="btn btn-dim" id="resetWeekBtn">Reset Entire Week</button>
+  </div>
+</div>
+
+<div class="sys-toast" id="sysToast">[+1 STRENGTH / +1 STAMINA ACQUIRED]</div>
+
+<script>
+  /* --- 1. FULL-PAGE FLOATING SHADOW PARTICLES & CONSTELLATION CANVAS --- */
+  const canvas = document.getElementById("shadowCanvas"), ctx = canvas.getContext("2d");
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let W, H, parts = [], last = 0;
+  const sprite = document.createElement("canvas"); sprite.width = sprite.height = 32;
+  const g = sprite.getContext("2d"), grad = g.createRadialGradient(16,16,0,16,16,16);
+  grad.addColorStop(0,"#ffffff"); grad.addColorStop(.25,"rgba(255,255,255,0.6)"); grad.addColorStop(1,"transparent");
+  g.fillStyle = grad; g.fillRect(0,0,32,32);
+  g.globalCompositeOperation = "source-in"; g.fillStyle = "#8b3dff"; g.fillRect(0,0,32,32);
+  function resizeCanvas() {
+    const r = 1;
+    W = innerWidth; H = innerHeight; canvas.width = W*r; canvas.height = H*r; ctx.setTransform(r,0,0,r,0,0);
+    const n = Math.min(32, Math.floor(W*H/28000));
+    while (parts.length < n) parts.push({x:Math.random()*W, y:Math.random()*H, z:Math.random(), p:Math.random()*6.3});
+    parts.length = n;
+  }
+  function frame(t) {
+    if (!still && t - last < 32) { requestAnimationFrame(frame); return; }
+    const dt = Math.min((t-last)/16.7 || 1, 3); last = t;
+    ctx.clearRect(0,0,W,H);
+    for (const p of parts) {
+      p.y -= (.15 + p.z*.7)*dt; p.x += Math.sin(t/1400 + p.p)*.25*p.z*dt;
+      if (p.y < -12) { p.y = H+12; p.x = Math.random()*W; }
+      const size = 2 + p.z*p.z*11;
+      ctx.globalAlpha = .12 + p.z*.5;
+      ctx.drawImage(sprite, p.x-size/2, p.y-size/2, size, size);
+    }
+    if (!still) requestAnimationFrame(frame);
+  }
+  addEventListener("resize", () => { resizeCanvas(); if (still) frame(0); });
+  resizeCanvas(); requestAnimationFrame(frame);
+  /* --- 2. CLICK SHOCKWAVE & SCREEN FLASH EFFECTS --- */
+  function spawnShockwave(x, y) {
+    return;
+    if (!x && !y) return;
+    const wave = document.createElement("div");
+    wave.className = "shockwave";
+    wave.style.left = `${x}px`;
+    wave.style.top = `${y}px`;
+    document.body.appendChild(wave);
+    setTimeout(() => wave.remove(), 600);
+  }
+
+  function triggerScreenFlash() {
+    const flash = document.getElementById("flashOverlay");
+    flash.classList.remove("trigger");
+    void flash.offsetWidth;
+    flash.classList.add("trigger");
+  }
+
+  /* --- 3. WORKOUT QUEST DATA & SYSTEM LOGIC --- */
+  const workoutPlan = [
+    {
+      day: "MON",
+      fullDay: "MONDAY",
+      title: "UPPER BODY A — STRENGTH FOCUS",
+      tasks: [
+        { name: "Flat Barbell or Dumbbell Bench Press", target: "4 Sets × 6–8 Reps", meta: "Rest: 2.5 min | Cue: Shoulder blades pinched, elbows tucked ~45°" },
+        { name: "Bent-Over Barbell Rows or T-Bar Rows", target: "4 Sets × 6–8 Reps", meta: "Rest: 2.5 min | Cue: Flat back, pull toward lower ribs" },
+        { name: "Seated Dumbbell Overhead Press", target: "3 Sets × 8–10 Reps", meta: "Rest: 2 min | Focus: Anterior deltoids & pressing power" },
+        { name: "Wide-Grip Lat Pulldowns or Pull-Ups", target: "3 Sets × 8–10 Reps", meta: "Rest: 90 sec | Focus: Upper back width (V-taper)" },
+        { name: "EZ-Bar or Dumbbell Bicep Curls", target: "3 Sets × 10–12 Reps", meta: "Rest: 60 sec | Focus: Strict form, no swinging" },
+        { name: "Tricep Cable Pushdowns", target: "3 Sets × 10–12 Reps", meta: "Rest: 60 sec | Focus: Full lockout at bottom" }
+      ]
+    },
+    {
+      day: "TUE",
+      fullDay: "TUESDAY",
+      title: "LOWER BODY A — THIGHS, CALVES & ABS",
+      tasks: [
+        { name: "Barbell Back Squats or Heavy Goblet Squats", target: "4 Sets × 6–8 Reps", meta: "Rest: 3 min | Cue: Brace core hard, knees track over toes" },
+        { name: "Romanian Deadlifts (RDLs)", target: "3 Sets × 8–10 Reps", meta: "Rest: 2 min | Cue: Push hips straight back, feel hamstring stretch" },
+        { name: "Walking Lunges or Leg Press", target: "3 Sets × 10–12 Reps/Leg", meta: "Rest: 90 sec | Focus: Quad & glute hypertrophy" },
+        { name: "Leg Extensions", target: "3 Sets × 12–15 Reps", meta: "Rest: 60 sec | Focus: Controlled squeeze at top" },
+        { name: "Standing Calf Raises", target: "4 Sets × 12–15 Reps", meta: "Rest: 60 sec | Focus: Pause 1 sec at bottom stretch" },
+        { name: "Hanging Leg Raises or Reverse Crunches", target: "3 Sets × 12–15 Reps", meta: "Rest: 60 sec | Focus: Curl pelvis upward for lower abs" }
+      ]
+    },
+    {
+      day: "WED",
+      fullDay: "WEDNESDAY",
+      title: "AEROBIC STAMINA & CORE ENDURANCE",
+      tasks: [
+        { name: "Warm-Up Dynamic Mobility", target: "5 Minutes", meta: "Leg swings, arm circles, hip openers" },
+        { name: "Steady-State Zone 2 Cardio", target: "35–45 Minutes", meta: "Jogging, incline treadmill walk (8–12% incline), cycling, or swimming (~130–150 bpm)" },
+        { name: "Core Finisher: Front Plank", target: "3 Sets × 45–60 Sec", meta: "Rest: 45 sec | Keep glutes and abs tight" },
+        { name: "Core Finisher: Bicycle Crunches", target: "3 Sets × 20 Reps", meta: "Rest: 45 sec | Slow, controlled rotation" },
+        { name: "Core Finisher: Dead Bugs", target: "3 Sets × 12 Reps/Side", meta: "Rest: 45 sec | Press lower back flat into floor" }
+      ]
+    },
+    {
+      day: "THU",
+      fullDay: "THURSDAY",
+      title: "UPPER BODY B — V-TAPER, ARMS, HANDS & NECK",
+      tasks: [
+        { name: "Incline Dumbbell Press", target: "3 Sets × 8–10 Reps", meta: "Rest: 2 min | Focus: Upper chest thickness" },
+        { name: "Seated Cable Rows or Chest-Supported Rows", target: "3 Sets × 10–12 Reps", meta: "Rest: 90 sec | Focus: Mid-back density" },
+        { name: "Dumbbell Lateral Raises", target: "4 Sets × 12–15 Reps", meta: "Rest: 60 sec | Essential for broad shoulder width" },
+        { name: "Face Pulls or Rear Delt Flyes", target: "3 Sets × 12–15 Reps", meta: "Rest: 60 sec | Posture & rear shoulder balance" },
+        { name: "Hammer Curls", target: "3 Sets × 10–12 Reps", meta: "Rest: 60 sec | Thickens biceps & brachioradialis forearms" },
+        { name: "Overhead Dumbbell/Cable Tricep Extensions", target: "3 Sets × 10–12 Reps", meta: "Rest: 60 sec | Long-head tricep size" },
+        { name: "Heavy Farmer's Carries", target: "3 Sets × 30–40 Meters", meta: "Rest: 90 sec | Builds hand strength, grip & traps" },
+        { name: "Controlled Neck Flexion & Extensions", target: "2–3 Sets × 15–20 Reps", meta: "Rest: 60 sec | Light resistance/towel, slow tempo" }
+      ]
+    },
+    {
+      day: "FRI",
+      fullDay: "FRIDAY",
+      title: "LOWER BODY B — POSTERIOR CHAIN & ABS",
+      tasks: [
+        { name: "Conventional or Trap-Bar Deadlifts", target: "3 Sets × 5–6 Reps", meta: "Rest: 3 min | Full-body raw strength & back thickness" },
+        { name: "Bulgarian Split Squats", target: "3 Sets × 8–10 Reps/Leg", meta: "Rest: 90 sec | Single-leg thigh power & balance" },
+        { name: "Seated or Lying Hamstring Curls", target: "3 Sets × 10–12 Reps", meta: "Rest: 60–90 sec | Isolates back of thighs" },
+        { name: "Seated Calf Raises", target: "3 Sets × 15 Reps", meta: "Rest: 60 sec | Soleus & lower leg fullness" },
+        { name: "Cable Crunches or Weighted Sit-Ups", target: "3 Sets × 12–15 Reps", meta: "Rest: 60 sec | Progressive overload for abs" }
+      ]
+    },
+    {
+      day: "SAT",
+      fullDay: "SATURDAY",
+      title: "HIGH-INTENSITY STAMINA & GRIP",
+      tasks: [
+        { name: "Cardio Warm-Up", target: "5 Minutes", meta: "Light jog, skipping, or brisk cycling" },
+        { name: "HIIT Conditioning Intervals", target: "8–10 Rounds (30s ON / 90s OFF)", meta: "30 sec all-out sprint/bike/burpees + 90 sec slow walk" },
+        { name: "Pull-Up Bar Dead Hangs", target: "3 Sets × Max Hold (30–60s+)", meta: "Rest: 90 sec | Crushing hand & forearm endurance" },
+        { name: "Plate Pinches or Dumbbell Wrist Curls", target: "2 Sets × 15–20 Reps", meta: "Rest: 60 sec | Forearm & finger strength" }
+      ]
+    },
+    {
+      day: "SUN",
+      fullDay: "SUNDAY",
+      title: "SYSTEM RECOVERY & MOBILITY",
+      tasks: [
+        { name: "Active Recovery Walk", target: "20–30 Minutes", meta: "Easy outdoor walk for blood flow & step goal" },
+        { name: "Full-Body Stretching & Thoracic Mobility", target: "15 Minutes", meta: "Hips, hamstrings, chest, lats, and neck decompression" },
+        { name: "Weekly Check-In (Weight & Waist)", target: "1 Check-In", meta: "Log morning fasted weight and navel waist measurement" }
+      ]
+    }
+  ];
+
+  const STORAGE_KEY = "solo_leveling_niaz_bw_v2";
+  let state = {};
+  try { state = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; } catch (e) {}
+  let activeDayIndex = new Date().getDay() === 0 ? 6 : new Date().getDay() - 1;
+  let toastTimeout = null;
+
+  function saveState() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+  }
+
+  function showToast(msg) {
+    const toast = document.getElementById("sysToast");
+    toast.textContent = msg;
+    toast.classList.remove("show");
+    void toast.offsetWidth;
+    toast.classList.add("show");
+    clearTimeout(toastTimeout);
+    toastTimeout = setTimeout(() => {
+      toast.classList.remove("show");
+    }, 2200);
+  }
+
+  function isTaskDone(dayIdx, taskIdx) {
+    return Boolean(state[`${dayIdx}-${taskIdx}`]);
+  }
+
+  function toggleTask(dayIdx, taskIdx, event) {
+    if (event) {
+      spawnShockwave(event.clientX, event.clientY);
+    }
+    const key = `${dayIdx}-${taskIdx}`;
+    const nextVal = !state[key];
+    state[key] = nextVal;
+    saveState();
+
+    const current = workoutPlan[dayIdx];
+    const allDoneNow = current.tasks.every((_, idx) => Boolean(state[`${dayIdx}-${idx}`]));
+
+    if (nextVal) {
+      if (allDoneNow) {
+        triggerScreenFlash();
+        showToast(`[DAILY QUEST CLEARED // ALL STATS +3]`);
+      } else {
+        const stats = ["+1 STRENGTH", "+1 AGILITY", "+1 ENDURANCE", "+1 VITALITY"];
+        const pick = stats[taskIdx % stats.length];
+        showToast(`[OBJECTIVE COMPLETE // ${pick}]`);
+      }
+    }
+    render(false);
+  }
+
+  function getRank(totalDone, totalTasks) {
+    const pct = totalTasks === 0 ? 0 : (totalDone / totalTasks) * 100;
+    if (pct === 100) return "S-RANK MONARCH";
+    if (pct >= 80) return "A-RANK HUNTER";
+    if (pct >= 60) return "B-RANK HUNTER";
+    if (pct >= 40) return "C-RANK HUNTER";
+    if (pct >= 20) return "D-RANK HUNTER";
+    return "E-RANK INITIATE";
+  }
+
+  function render(animateCards = true) {
+    const dayTabsEl = document.getElementById("dayTabs");
+    
+
+    let totalTasks = 0;
+    let totalDone = 0;
+    let daysClearedCount = 0;
+
+    workoutPlan.forEach((d, dIdx) => {
+      const dayTaskCount = d.tasks.length;
+      let dayDoneCount = 0;
+      d.tasks.forEach((_, tIdx) => {
+        totalTasks++;
+        if (isTaskDone(dIdx, tIdx)) {
+          totalDone++;
+          dayDoneCount++;
+        }
+      });
+
+      const isDayComplete = dayDoneCount === dayTaskCount;
+      if (isDayComplete) daysClearedCount++;
+
+      const tab = dayTabsEl.children[dIdx] || dayTabsEl.appendChild(document.createElement("button"));
+      tab.type = "button";
+      tab.setAttribute("aria-pressed", dIdx === activeDayIndex);
+      tab.className =
+        "day-tab" +
+        (dIdx === activeDayIndex ? " active" : "") +
+        (isDayComplete ? " completed-day" : "");
+      tab.textContent = d.day;
+      tab.onclick = (e) => {
+        spawnShockwave(e.clientX, e.clientY);
+        activeDayIndex = dIdx;
+        render(true);
+      };
+    });
+
+    document.getElementById("weeklyScore").textContent = `${totalDone} / ${totalTasks}`;
+    document.getElementById("daysCleared").textContent = `${daysClearedCount} / 7`;
+    document.getElementById("playerRank").textContent = getRank(totalDone, totalTasks);
+
+    const current = workoutPlan[activeDayIndex];
+    document.getElementById("questTitle").textContent = `${current.fullDay} // ${current.title}`;
+
+    const questListEl = document.getElementById("questList");
+    if (animateCards) questListEl.innerHTML = "";
+
+    let currentDayDone = 0;
+    current.tasks.forEach((task, tIdx) => {
+      const done = isTaskDone(activeDayIndex, tIdx);
+      if (done) currentDayDone++;
+
+      const li = animateCards ? document.createElement("li") : questListEl.children[tIdx];
+      li.classList.add("quest-item");
+      li.classList.toggle("done", done);
+      li.setAttribute("role", "checkbox");
+      li.setAttribute("aria-checked", done);
+      li.tabIndex = 0;
+      if (!animateCards) return;
+      li.style.animationDelay = `${tIdx * 0.05}s`;
+      li.onkeydown = (e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); li.click(); } };
+      li.onclick = (e) => toggleTask(activeDayIndex, tIdx, e);
+
+      li.innerHTML = `
+        <div class="checkbox-box"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg></div>
+        <div class="quest-info">
+          <div class="quest-top">
+            <span class="exercise-title">${task.name}</span>
+            <span class="exercise-target">${task.target}</span>
+          </div>
+          <div class="exercise-meta">${task.meta}</div>
+        </div>
+      `;
+      questListEl.appendChild(li);
+    });
+
+    const totalCurrentTasks = current.tasks.length;
+    const pct = Math.round((currentDayDone / totalCurrentTasks) * 100);
+    document.getElementById("dayProgressText").textContent = `${currentDayDone} / ${totalCurrentTasks} [${pct}%]`;
+    document.getElementById("progressFill").style.width = `${pct}%`;
+
+    const bannerEl = document.getElementById("statusBanner");
+    if (currentDayDone === totalCurrentTasks) {
+      bannerEl.className = "status-banner cleared";
+      bannerEl.innerHTML = `<strong>[QUEST CLEARED — PLAYER: NIAZ]:</strong> All ${current.fullDay} objectives completed. Shadow Monarch progression recorded.`;
+    } else {
+      bannerEl.className = "status-banner";
+      bannerEl.innerHTML = `<strong>[SYSTEM WARNING]:</strong> ${totalCurrentTasks - currentDayDone} objective(s) remaining for ${current.fullDay}, Niaz. Complete all sets to clear today's quest.`;
+    }
+  }
+
+  document.getElementById("resetDayBtn").onclick = (e) => {
+    spawnShockwave(e.clientX, e.clientY);
+    const current = workoutPlan[activeDayIndex];
+    current.tasks.forEach((_, tIdx) => {
+      delete state[`${activeDayIndex}-${tIdx}`];
+    });
+    saveState();
+    showToast("[DAY PROGRESS RESET]");
+    render(true);
+  };
+
+  let armed = null;
+  document.getElementById("resetWeekBtn").onclick = (e) => {
+    const btn = e.currentTarget;
+    if (!armed) {
+      btn.textContent = "Tap again to erase week";
+      armed = setTimeout(() => { armed = null; btn.textContent = "Reset Entire Week"; }, 3000);
+      return;
+    }
+    clearTimeout(armed); armed = null; btn.textContent = "Reset Entire Week";
+    spawnShockwave(e.clientX, e.clientY);
+    state = {};
+    saveState();
+    showToast("[ALL WEEKLY QUESTS RESET]");
+    render(true);
+  };
+
+  render(true);
+
+  /* --- v3: glitch, rank emblem, countdown, clear banner --- */
+  const win = document.querySelector(".system-window");
+  function glitch() {
+    win.classList.remove("glitching"); void win.offsetWidth; win.classList.add("glitching");
+    setTimeout(() => win.classList.remove("glitching"), 420);
+  }
+  setInterval(() => { if (!document.hidden) glitch(); }, 4500);
+  setTimeout(glitch, 900);
+  document.getElementById("dayTabs").addEventListener("click", glitch);
+  const rankEl = document.getElementById("playerRank");
+  const setEmblem = () => document.getElementById("emblem").textContent = rankEl.textContent[0];
+  new MutationObserver(setEmblem).observe(rankEl, { childList: true }); setEmblem();
+  function tick() {
+    const now = new Date(), end = new Date(now); end.setHours(24,0,0,0);
+    const t = Math.floor((end - now) / 1000);
+    document.getElementById("clock").textContent = [t/3600, t/60%60, t%60].map(n => String(Math.floor(n)).padStart(2,"0")).join(":");
+  }
+  tick(); setInterval(tick, 1000);
+  const banner = document.getElementById("statusBanner");
+  let wasCleared = banner.classList.contains("cleared");
+  document.getElementById("questList").addEventListener("click", () => {
+    const now = banner.classList.contains("cleared");
+    if (now && !wasCleared) {
+      const el = document.createElement("div");
+      el.className = "clear-banner"; el.textContent = "QUEST CLEARED";
+      document.body.appendChild(el); setTimeout(() => el.remove(), 2000); glitch();
+    }
+    wasCleared = now;
+  });
+  document.getElementById("dayTabs").addEventListener("click", () => wasCleared = banner.classList.contains("cleared"));
+
+  /* --- v5: split into two pages with a page turn --- */
+  (() => {
+    const q = (sel) => win.querySelector(sel);
+    const make = (tag, cls, html = "") => { const el = document.createElement(tag); el.className = cls; el.innerHTML = html; return el; };
+    const book = make("div", "book"), one = make("section", "page"), two = make("section", "page");
+    one.append(q(".sys-header"), q(".hero"),
+      make("div", "details", [["Height","176 cm"],["Weight","86 kg"],["Goal","74 kg"],["To lose","12 kg"]]
+        .map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`).join("")),
+      q(".player-bar"));
+    two.append(q("#dayTabs"), q(".quest-header"), q(".progress-track"), q("#questList"), q("#statusBanner"), q(".controls"));
+    const next = make("button", "btn turn", "Open today’s quest"), back = make("button", "btn turn", "Back to profile");
+    one.append(next); two.prepend(back); back.style.margin = "0 0 14px";
+    one.style.zIndex = 2; two.hidden = true;
+    book.append(one, two); win.append(book);
+    const sheet = make("div", "sheet"), flap = make("div", "flap"), shade = make("div", "shade");
+    one.before(sheet); sheet.append(one); book.append(shade, flap);
+    flap.hidden = shade.hidden = true;
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let p = 0, raf = 0, drag = null, W = 0, moved = false;
+    function paint() {
+      const d = p * W, fold = W - d, fw = Math.min(d, fold, 110);
+      sheet.style.transform = `translate3d(${-d}px,0,0)`;
+      one.style.transform = `translate3d(${d}px,0,0)`;
+      flap.style.transform = `translate3d(${fold - fw}px,0,0) scaleX(${fw / 110})`;
+      shade.style.transform = `translate3d(${fold}px,0,0) scaleX(${Math.min(1, d / 70, fold / 70)})`;
+    }
+    function begin() {
+      cancelAnimationFrame(raf);
+      W = book.offsetWidth; sheet.hidden = two.hidden = false; flap.hidden = shade.hidden = false;
+      book.classList.add("turning"); paint();
+    }
+    function end() {
+      book.classList.remove("turning"); flap.hidden = shade.hidden = true;
+      sheet.style.transform = one.style.transform = "";
+      sheet.hidden = p === 1; two.hidden = p === 0;
+    }
+    function settle(to) {
+      const from = p, start = performance.now(), ms = still ? 1 : 250 + 500 * Math.abs(to - from);
+      const step = (now) => {
+        const k = Math.max(0, Math.min(1, (now - start) / ms));
+        const e = k < .5 ? 4*k*k*k : 1 - Math.pow(-2*k + 2, 3) / 2;
+        p = from + (to - from) * e; paint();
+        if (k < 1) raf = requestAnimationFrame(step); else end();
+      };
+      raf = requestAnimationFrame(step);
+    }
+    const go = (to) => { begin(); settle(to); scrollTo({ top: 0, behavior: "smooth" }); };
+    next.onclick = () => go(1);
+    back.onclick = () => go(0);
+    book.addEventListener("pointerdown", (e) => {
+      moved = false;
+      if (e.isPrimary) drag = { x: e.clientX, y: e.clientY, p, live: false, lx: e.clientX, lt: e.timeStamp, v: 0 };
+    });
+    book.addEventListener("pointermove", (e) => {
+      if (!drag) return;
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      if (!drag.live) {
+        if (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(dy) * 1.3 || (drag.p === 0 && dx > 0) || (drag.p === 1 && dx < 0)) return;
+        drag.live = moved = true; book.setPointerCapture(e.pointerId); begin();
+      }
+      drag.v = (e.clientX - drag.lx) / Math.max(1, e.timeStamp - drag.lt); drag.lx = e.clientX; drag.lt = e.timeStamp;
+      p = Math.max(0, Math.min(1, drag.p - dx / W)); paint();
+    });
+    const release = () => {
+      if (drag && drag.live) settle(drag.v < -.35 ? 1 : drag.v > .35 ? 0 : Math.round(p));
+      drag = null;
+    };
+    book.addEventListener("pointerup", release);
+    book.addEventListener("pointercancel", release);
+    book.addEventListener("click", (e) => { if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; } }, true);
+  })();
+
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+</script>
+</body>
+</html>
